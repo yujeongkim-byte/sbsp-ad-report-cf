@@ -145,7 +145,37 @@ async function handleResetData(request, env){
     return json(500, { error: '초기화 중 오류가 발생했습니다: ' + err.message });
   }
 }
+// 캠페인명이 비어 있는 잘못된 행만 지정한 날짜 범위에서 삭제한다. dryRun:true면 개수만 센다.
+async function handleCleanupEmpty(request, env){
+  let payload;
+  try{ payload = await request.json(); }
+  catch(err){ return json(400, { error: '잘못된 요청 형식입니다 (JSON 파싱 실패)' }); }
 
+  if(!checkSecret(env, payload)){
+    return json(401, { error: '비밀번호가 올바르지 않습니다' });
+  }
+  const re = /^\d{4}-\d{2}-\d{2}$/;
+  if(!re.test(payload.from || '') || !re.test(payload.to || '')){
+    return json(400, { error: 'from/to는 YYYY-MM-DD 형식이어야 합니다' });
+  }
+
+  const where =
+    "COALESCE(json_extract(data,'$.campaign'),'') = '' " +
+    "AND json_extract(data,'$.dateKey') BETWEEN ?1 AND ?2";
+  try{
+    const db = env.REPORT_DB;
+    const { results } = await db.prepare(
+      'SELECT ad_type, rec_type, COUNT(*) AS cnt FROM records WHERE ' + where + ' GROUP BY ad_type, rec_type'
+    ).bind(payload.from, payload.to).all();
+    if(payload.dryRun){
+      return json(200, { ok: true, dryRun: true, wouldDelete: results || [] });
+    }
+    await db.prepare('DELETE FROM records WHERE ' + where).bind(payload.from, payload.to).run();
+    return json(200, { ok: true, deleted: results || [] });
+  }catch(err){
+    return json(500, { error: '정리 중 오류가 발생했습니다: ' + err.message });
+  }
+}
 export default {
   async fetch(request, env){
     const daily = await handleDaily(request, env);
@@ -161,7 +191,9 @@ export default {
     if(url.pathname === '/reset-data' && request.method === 'POST'){
       return handleResetData(request, env);
     }
-
+    if(url.pathname === '/cleanup-empty' && request.method === 'POST'){
+      return handleCleanupEmpty(request, env);
+    }
     return env.ASSETS.fetch(request);
   },
 };
