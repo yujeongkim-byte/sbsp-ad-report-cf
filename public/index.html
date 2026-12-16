@@ -192,6 +192,12 @@
   .legend{ padding:10px 14px; font-size:11.5px; color:var(--sub); border-top:1px solid var(--border); }
   .legend .dot{ display:inline-block; width:9px; height:9px; border-radius:2px; background:#fecaca; margin-right:5px; vertical-align:middle; }
   .empty-note{ padding:24px; text-align:center; color:var(--sub); font-size:13px; }
+    /* 키워드 액션 분석: 유형·키워드 열 고정 + ROAS 1 미만 키워드 핑크 */
+  #actTable th:nth-child(1), #actTable td:nth-child(1){ position:sticky; left:0; width:110px; min-width:110px; max-width:110px; background:#fff; z-index:3; }
+  #actTable th:nth-child(2), #actTable td:nth-child(2){ position:sticky; left:110px; width:260px; min-width:260px; max-width:260px; overflow:hidden; text-overflow:ellipsis; background:#fff; z-index:3; box-shadow:2px 0 0 #e3e7ee; }
+  #actTable thead th:nth-child(1), #actTable thead th:nth-child(2){ background:#f8f9fc; z-index:7; }
+  #actTable tbody tr:hover td:nth-child(-n+2){ background:#f8faff; }
+  #actTable tbody td.act-low{ background:#fde2ea !important; }
 </style>
 </head>
 <body>
